@@ -234,6 +234,13 @@ node --test
 agy plugin validate --strict .
 ```
 
+## Release Notes
+
+See [CHANGELOG.md](./CHANGELOG.md) for full release notes, issue/PR traceability, and verification details:
+
+- **v1.1.0** — Added one-command CLI (`copilot-to-antigravity` / `copilot-workspace-bridge` / `npx github:ashvants/copilot-to-antigravity-bridge`), positional `[target-dir]`, symlink-safe CLI entrypoint, self-contained `--emit-ci` workflow, and multi-platform installed-plugin CLI docs ([Issue #2](https://github.com/ashvants/copilot-to-antigravity-bridge/issues/2), PR [#3](https://github.com/ashvants/copilot-to-antigravity-bridge/pull/3), PR [#4](https://github.com/ashvants/copilot-to-antigravity-bridge/pull/4)).
+- **v1.0.0** — Initial zero-dependency Antigravity plugin and Node.js 18+ converter across all 6 `.github/` -> `.agents/` surfaces (PR [#1](https://github.com/ashvants/copilot-to-antigravity-bridge/pull/1)).
+
 ## License
 
 [MIT](./LICENSE) — Copyright (c) 2026 Ashneil Singh
