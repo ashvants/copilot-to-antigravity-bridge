@@ -88,9 +88,48 @@ Clone or download the repository directly into your global Antigravity plugins d
 
 ## CLI Usage
 
-Run the zero-dependency converter with Node.js 18+. Because `scripts/sync-copilot.mjs` lives inside the **installed plugin directory** (not inside your target repository), reference the installed plugin path when running from inside a target repo:
+Convert an entire repository (`.github/` -> `.agents/`) in **one command** with Node.js 18+ and zero external dependencies.
 
-### Windows (PowerShell) — run from inside any target repository
+### One-Command Global CLI (Recommended for Terminal Use)
+
+Install the zero-dependency CLI once globally (exposes both `copilot-to-antigravity` and `copilot-workspace-bridge`):
+
+```bash
+# Install once from GitHub (or from your local installed plugin folder)
+npm install -g github:ashvants/copilot-to-antigravity-bridge
+```
+
+Then run a single command inside **any** target repository to convert everything (`.github/agents`, `.github/skills`, `.github/instructions`, `.github/prompts`, `.github/hooks`) without touching `.github/`:
+
+```bash
+# Convert the current repository in one command
+copilot-to-antigravity
+
+# Preview without writing files
+copilot-to-antigravity --dry-run
+
+# Verify .agents/ is in sync with .github/
+copilot-to-antigravity --check
+
+# Or pass a target path directly
+copilot-to-antigravity /path/to/your-repo
+```
+
+### One-Command Zero-Install (`npx`)
+
+Run from inside any repository without installing anything globally:
+
+```bash
+npx github:ashvants/copilot-to-antigravity-bridge
+npx github:ashvants/copilot-to-antigravity-bridge --dry-run
+npx github:ashvants/copilot-to-antigravity-bridge --check
+```
+
+### Direct Node.js Invocation (No `npm` Required)
+
+Because `scripts/sync-copilot.mjs` lives inside the **installed plugin directory** (not inside your target repository), reference the installed plugin path when running directly with `node`:
+
+#### Windows (PowerShell) — run from inside any target repository
 
 ```powershell
 $bridge = "$env:USERPROFILE\.gemini\config\plugins\copilot-workspace-bridge\scripts\sync-copilot.mjs"
@@ -115,7 +154,7 @@ node $bridge --source . --report sync-report.json
 node $bridge --source . --emit-ci
 ```
 
-### macOS / Linux — run from inside any target repository
+#### macOS / Linux — run from inside any target repository
 
 ```bash
 BRIDGE="$HOME/.gemini/config/plugins/copilot-workspace-bridge/scripts/sync-copilot.mjs"
@@ -130,7 +169,7 @@ node "$BRIDGE" --source .
 node "$BRIDGE" --source . --check
 ```
 
-> Running directly from a local clone of `copilot-to-antigravity-bridge`? Use `node scripts/sync-copilot.mjs --source /path/to/target-repo`.
+> Running directly from a local clone of `copilot-to-antigravity-bridge`? Use `node scripts/sync-copilot.mjs /path/to/target-repo`.
 
 ### Flags
 

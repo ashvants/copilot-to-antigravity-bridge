@@ -654,8 +654,23 @@ Review changes carefully.
         encoding: 'utf8',
       });
       assert.equal(checkRes.status, 0, checkRes.stdout + checkRes.stderr);
+
+      // Positional target-dir argument also works identically to --source
+      const posCheck = spawnSync(process.execPath, [CLI_PATH, tmp, '--check'], {
+        encoding: 'utf8',
+      });
+      assert.equal(posCheck.status, 0, posCheck.stdout + posCheck.stderr);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  it('declares zero-dependency CLI bin entries in package.json pointing to scripts/sync-copilot.mjs', () => {
+    const pkgPath = path.resolve(__dirname, '..', 'package.json');
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+    assert.equal(pkg.type, 'module');
+    assert.equal(pkg.dependencies, undefined);
+    assert.equal(pkg.bin['copilot-workspace-bridge'], './scripts/sync-copilot.mjs');
+    assert.equal(pkg.bin['copilot-to-antigravity'], './scripts/sync-copilot.mjs');
   });
 });
