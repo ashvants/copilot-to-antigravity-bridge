@@ -796,13 +796,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Checkout Copilot Workspace Bridge
+        uses: actions/checkout@v4
+        with:
+          repository: ashvants/copilot-to-antigravity-bridge
+          ref: main
+          path: .tmp-copilot-bridge
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
       - name: Verify .agents/ is in sync with .github/
-        run: node scripts/sync-copilot.mjs --check
+        run: node .tmp-copilot-bridge/scripts/sync-copilot.mjs --source . --check
 `;
 }
 
@@ -1816,10 +1823,14 @@ export function parseArgs(argv) {
   return opts;
 }
 
-const USAGE = `Usage: node scripts/sync-copilot.mjs [options]
+const USAGE = `Usage: node <plugin-root>/scripts/sync-copilot.mjs [options]
 
 Convert VS Code / GitHub Copilot .github/ customizations into native Antigravity .agents/ files
 without modifying .github/.
+
+When running from inside a target repository, point to the installed plugin script:
+  Windows (PowerShell): node "$env:USERPROFILE\\.gemini\\config\\plugins\\copilot-workspace-bridge\\scripts\\sync-copilot.mjs" --source . --dry-run
+  macOS / Linux:        node ~/.gemini/config/plugins/copilot-workspace-bridge/scripts/sync-copilot.mjs --source . --dry-run
 
 Options:
   --source <dir>          Workspace root containing .github/ (default: ".")

@@ -518,7 +518,11 @@ describe('Surface E & F: Hooks conversion and untouched GitHub Actions workflows
         fs.existsSync(path.join(tmp, '.github/workflows/check-antigravity-sync.yml')),
         false
       );
-      assert.match(report.ciWorkflowSnippet, /node scripts\/sync-copilot\.mjs --check/);
+      assert.match(report.ciWorkflowSnippet, /repository:\s+ashvants\/copilot-to-antigravity-bridge/);
+      assert.match(
+        report.ciWorkflowSnippet,
+        /node \.tmp-copilot-bridge\/scripts\/sync-copilot\.mjs --source \. --check/
+      );
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
@@ -610,6 +614,46 @@ Implement carefully.
       // 6. .github/ remained byte-for-byte untouched across every operation
       const githubAfter = snapshotDir(path.join(tmp, '.github'));
       assert.deepEqual(githubAfter, githubBefore);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('works when invoked from a separate target repository cwd with --source .', () => {
+    const tmp = makeTempDir();
+    try {
+      writeFiles(tmp, {
+        '.github/copilot-instructions.md': '# Target Repo Rules\n',
+        '.github/agents/reviewer.agent.md': `---
+name: Reviewer
+description: Reviews code.
+tools: [read, search]
+---
+
+Review changes carefully.
+`,
+      });
+
+      const dryRes = spawnSync(process.execPath, [CLI_PATH, '--source', '.', '--dry-run'], {
+        cwd: tmp,
+        encoding: 'utf8',
+      });
+      assert.equal(dryRes.status, 0, dryRes.stderr);
+      assert.match(dryRes.stdout, /Copilot Workspace Bridge Report \(DRY-RUN\)/);
+      assert.equal(fs.existsSync(path.join(tmp, '.agents')), false);
+
+      const syncRes = spawnSync(process.execPath, [CLI_PATH, '--source', '.'], {
+        cwd: tmp,
+        encoding: 'utf8',
+      });
+      assert.equal(syncRes.status, 0, syncRes.stderr);
+      assert.equal(fs.existsSync(path.join(tmp, '.agents/agents/reviewer.md')), true);
+
+      const checkRes = spawnSync(process.execPath, [CLI_PATH, '--source', '.', '--check'], {
+        cwd: tmp,
+        encoding: 'utf8',
+      });
+      assert.equal(checkRes.status, 0, checkRes.stdout + checkRes.stderr);
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }

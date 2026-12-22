@@ -21,7 +21,9 @@ Activate this skill when the user asks to:
 ## Procedure
 
 1. **Locate the bundled converter script**
-   - Resolve `scripts/sync-copilot.mjs` inside this plugin directory (`../../scripts/sync-copilot.mjs` from this `SKILL.md`).
+   - Resolve `scripts/sync-copilot.mjs` inside this installed plugin directory (`../../scripts/sync-copilot.mjs` from this `SKILL.md`) — never assume `scripts/sync-copilot.mjs` exists inside the target workspace:
+     - **Windows (PowerShell):** `"$env:USERPROFILE\.gemini\config\plugins\copilot-workspace-bridge\scripts\sync-copilot.mjs"`
+     - **macOS / Linux:** `~/.gemini/config/plugins/copilot-workspace-bridge/scripts/sync-copilot.mjs`
    - Confirm Node.js 18+ is available (`node -v`). No `npm install` is required.
 
 2. **Preview first when requested (or when inspecting an unfamiliar repo)**
