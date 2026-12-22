@@ -1,0 +1,30 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "copilot-workspace-bridge",
+  "displayName": "Copilot Workspace Bridge",
+  "version": "1.0.0",
+  "description": "Convert VS Code and GitHub Copilot .github/ agents, skills, instructions, prompts, and hooks into native Antigravity .agents/ customizations safely.",
+  "author": {
+    "name": "Ashneil Singh",
+    "url": "https://github.com/ashvants"
+  },
+  "repository": "https://github.com/ashvants/copilot-to-antigravity-bridge",
+  "homepage": "https://github.com/ashvants/copilot-to-antigravity-bridge#readme",
+  "license": "MIT",
+  "keywords": [
+    "copilot",
+    "vscode",
+    "github",
+    "bridge",
+    "migration",
+    "agents",
+    "skills",
+    "rules"
+  ],
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Preview converting this workspace's .github/ Copilot setup into native .agents/ customizations with --dry-run",
+    "Sync .github/ agents, skills, instructions, prompts, and hooks into .agents/ and show the conversion report",
+    "Check if .agents/ is in sync with .github/ and output the GitHub Actions CI sync-check workflow"
+  ]
+}

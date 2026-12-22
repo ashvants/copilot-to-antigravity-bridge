@@ -1,0 +1,59 @@
+name: Validate Plugin
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run converter unit and integration tests
+        run: node --test
+
+      - name: Validate plugin manifest and skill structure
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const manifest = JSON.parse(fs.readFileSync("plugin.json", "utf8"));
+            const required = ["$schema", "name", "displayName", "version", "description", "author", "logo", "suggestedPrompts"];
+            for (const key of required) {
+              if (!manifest[key]) throw new Error(`Missing required plugin.json field: ${key}`);
+            }
+            if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(manifest.name)) {
+              throw new Error(`Invalid kebab-case plugin name: ${manifest.name}`);
+            }
+            if (/^(antigravity|gemini|claude|cursor)/i.test(manifest.name) || /^(antigravity|gemini|claude|cursor)/i.test(manifest.displayName)) {
+              throw new Error("Plugin name/displayName must not start with reserved prefixes");
+            }
+            if (!fs.existsSync(manifest.logo)) {
+              throw new Error(`Logo file not found: ${manifest.logo}`);
+            }
+            if (!Array.isArray(manifest.suggestedPrompts) || manifest.suggestedPrompts.length !== 3) {
+              throw new Error("suggestedPrompts must contain exactly 3 items");
+            }
+            const skillPath = "skills/sync-copilot-workspace/SKILL.md";
+            const skill = fs.readFileSync(skillPath, "utf8");
+            if (!/^name:\s*sync-copilot-workspace\s*$/m.test(skill)) {
+              throw new Error("SKILL.md frontmatter name must match folder name sync-copilot-workspace");
+            }
+            console.log("Manifest and skill structure checks passed.");
+          '
+
+      - name: Validate with Antigravity CLI (when available)
+        run: |
+          if command -v agy >/dev/null 2>&1; then
+            agy plugin validate --strict .
+          else
+            echo "agy CLI not installed on runner; skipped strict CLI check (run 'agy plugin validate --strict .' locally)."
+          fi
