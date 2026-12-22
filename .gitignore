@@ -1,0 +1,22 @@
+.worktrees/
+node_modules/
+agent-events.json
+admin-settings.json
+.obsidian/
+.$*.dtmp
+# Local communication credentials and browser-session artifacts
+.comms-config.json
+.comms-config.json.*.tmp
+.comms-state.json
+.comms-state.json.*.tmp
+*.storage-state.json
+*.storage-state.json.*.tmp
+
+.semantic-cache-venv/
+.venv/
+venv/
+artifacts/
+
+# Python cache
+__pycache__/
+*.pyc

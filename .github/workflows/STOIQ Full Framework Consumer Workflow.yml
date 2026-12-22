@@ -1,0 +1,100 @@
+name: Consume STOIQ Agent Framework (Full)
+
+on:
+  workflow_dispatch:
+    inputs:
+      framework-ref:
+        description: "Framework release tag"
+        required: true
+        default: "1.0.0"
+        type: string
+
+concurrency:
+  group: stoiq-framework-full-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout consumer
+        uses: actions/checkout@v4
+
+      - name: Validate tag
+        env:
+          REF: ${{ inputs['framework-ref'] }}
+        shell: bash
+        run: |
+          [[ "$REF" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Use release tag such as 1.0.0 or v1.0.1'; exit 1; }
+
+      - name: Checkout private framework
+        uses: actions/checkout@v4
+        with:
+          path: _stoiq_framework
+          persist-credentials: false
+          ref: ${{ inputs['framework-ref'] }}
+          repository: ictnet-solutions/stoiq-agent-framework
+          token: ${{ secrets.FRAMEWORK_READ_TOKEN }}
+
+      - name: Synchronise framework except GitHub workflows
+        env:
+          REF: ${{ inputs['framework-ref'] }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d _stoiq_framework/.git
+          mkdir -p .github/stoiq-framework
+          manifest=.github/stoiq-framework/managed-files.txt
+          next=$(mktemp)
+
+          # Import all framework files except Git metadata and Actions workflows.
+          while IFS= read -r -d '' file; do
+            relative="${file#_stoiq_framework/}"
+            case "$relative" in
+              .git|.git/*|.github/workflows/*|.github/stoiq-framework/*) continue ;;
+            esac
+            if [[ -L "$file" ]]; then
+              echo "Symlink not permitted in framework: $relative" >&2
+              exit 1
+            fi
+            printf '%s\n' "$relative" >> "$next"
+          done < <(find _stoiq_framework \( -type f -o -type l \) -print0)
+          sort -u "$next" -o "$next"
+
+          # Never delete or modify any consumer Actions workflow.
+          if [[ -f "$manifest" ]]; then
+            while IFS= read -r old; do
+              [[ -n "$old" && "$old" != /* && "$old" != *'..'* ]] || { echo 'Invalid manifest path'; exit 1; }
+              case "$old" in
+                .git/*|.github/workflows/*|.github/stoiq-framework/*) continue ;;
+              esac
+              if ! grep -Fxq -- "$old" "$next"; then rm -f -- "$old"; fi
+            done < "$manifest"
+          fi
+
+          while IFS= read -r relative; do
+            mkdir -p "$(dirname "$relative")"
+            cp -p -- "_stoiq_framework/$relative" "$relative"
+          done < "$next"
+          cp "$next" "$manifest"
+          printf '%s\n' "$REF" > .github/stoiq-framework/version.txt
+          rm -f "$next"
+          rm -rf _stoiq_framework
+
+      - name: Open review pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          body: |
+            Framework import from ictnet-solutions/stoiq-agent-framework.
+            Release: ${{ inputs['framework-ref'] }}
+            GitHub Actions workflow files are intentionally excluded.
+            Review changes to README, .gitignore, Brain, maps, scripts, and agent configuration before merging.
+          branch: automation/stoiq-agent-framework
+          commit-message: "chore: consume STOIQ framework ${{ inputs['framework-ref'] }}"
+          delete-branch: true
+          title: "chore: consume STOIQ framework ${{ inputs['framework-ref'] }}"
+          token: ${{ secrets.FRAMEWORK_PR_TOKEN || github.token }}
