@@ -1,0 +1,31 @@
+{
+  "name": "copilot-workspace-bridge",
+  "version": "1.1.0",
+  "description": "Zero-dependency CLI and Antigravity plugin that converts VS Code / GitHub Copilot .github/ customizations into native Antigravity .agents/ customizations without modifying .github/.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Ashneil Singh <https://github.com/ashvants>",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ashvants/copilot-to-antigravity-bridge.git"
+  },
+  "homepage": "https://github.com/ashvants/copilot-to-antigravity-bridge#readme",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "copilot-workspace-bridge": "./scripts/sync-copilot.mjs",
+    "copilot-to-antigravity": "./scripts/sync-copilot.mjs"
+  },
+  "files": [
+    "plugin.json",
+    "README.md",
+    "LICENSE",
+    "assets/",
+    "scripts/",
+    "skills/"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}

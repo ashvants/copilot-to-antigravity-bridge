@@ -49,13 +49,16 @@
 Requires Node.js 18+ and the [Antigravity CLI (`agy`)](https://antigravity.google/docs/install).
 
 ```bash
+# Run once from your development folder (this is a one-time global install — do not re-run per target repo)
 git clone https://github.com/ashvants/copilot-to-antigravity-bridge.git
 agy plugin validate --strict ./copilot-to-antigravity-bridge
 agy plugin install ./copilot-to-antigravity-bridge
 agy plugin list
 ```
 
-Once installed, invoke `/sync-copilot-workspace` in Antigravity chat or click one of the starter prompts on the plugin's detail page.
+> **Windows tip:** If `agy` is not on your `PATH`, invoke `& "$env:USERPROFILE\.gemini\bin\agy.exe"` or add `%USERPROFILE%\.gemini\bin` to your user `PATH`. If you are already inside the cloned `copilot-to-antigravity-bridge` folder, pass `.` instead of `./copilot-to-antigravity-bridge`.
+
+Once installed, open any repository with a `.github/` folder in Antigravity and invoke `/sync-copilot-workspace` in chat, or click one of the starter prompts on the plugin's detail page.
 
 ### Option 2: Manual Copy (without `agy` CLI)
 
@@ -85,28 +88,88 @@ Clone or download the repository directly into your global Antigravity plugins d
 
 ## CLI Usage
 
-Run the zero-dependency converter directly with Node.js 18+:
+Convert an entire repository (`.github/` -> `.agents/`) in **one command** with Node.js 18+ and zero external dependencies.
+
+### One-Command Global CLI (Recommended for Terminal Use)
+
+Install the zero-dependency CLI once globally (exposes both `copilot-to-antigravity` and `copilot-workspace-bridge`):
 
 ```bash
-# Preview planned changes and conversion report without writing any files
-node scripts/sync-copilot.mjs --source /path/to/repo --dry-run
+# Install once from GitHub (or from your local installed plugin folder)
+npm install -g github:ashvants/copilot-to-antigravity-bridge
+```
 
-# Convert .github/ into .agents/ (default --mode copy)
-node scripts/sync-copilot.mjs --source /path/to/repo
+Then run a single command inside **any** target repository to convert everything (`.github/agents`, `.github/skills`, `.github/instructions`, `.github/prompts`, `.github/hooks`) without touching `.github/`:
+
+```bash
+# Convert the current repository in one command
+copilot-to-antigravity
+
+# Preview without writing files
+copilot-to-antigravity --dry-run
+
+# Verify .agents/ is in sync with .github/
+copilot-to-antigravity --check
+
+# Or pass a target path directly
+copilot-to-antigravity /path/to/your-repo
+```
+
+### One-Command Zero-Install (`npx`)
+
+Run from inside any repository without installing anything globally:
+
+```bash
+npx github:ashvants/copilot-to-antigravity-bridge
+npx github:ashvants/copilot-to-antigravity-bridge --dry-run
+npx github:ashvants/copilot-to-antigravity-bridge --check
+```
+
+### Direct Node.js Invocation (No `npm` Required)
+
+Because `scripts/sync-copilot.mjs` lives inside the **installed plugin directory** (not inside your target repository), reference the installed plugin path when running directly with `node`:
+
+#### Windows (PowerShell) — run from inside any target repository
+
+```powershell
+$bridge = "$env:USERPROFILE\.gemini\config\plugins\copilot-workspace-bridge\scripts\sync-copilot.mjs"
+
+# Preview planned changes and conversion report without writing any files
+node $bridge --source . --dry-run
+
+# Convert .github/ into .agents/ (default --mode copy; never modifies .github/)
+node $bridge --source .
 
 # Use manifest mode for skills (.agents/skills.json -> .github/skills)
-node scripts/sync-copilot.mjs --source /path/to/repo --mode manifest
+node $bridge --source . --mode manifest
 
-# Check for drift in CI (exits 0 when in sync, 1 when out of sync)
-node scripts/sync-copilot.mjs --source /path/to/repo --check
+# Check for drift in CI or locally (exits 0 when in sync, 1 when out of sync)
+node $bridge --source . --check
 
 # Write a Markdown or JSON conversion report to disk
-node scripts/sync-copilot.mjs --source /path/to/repo --report sync-report.md
-node scripts/sync-copilot.mjs --source /path/to/repo --report sync-report.json
+node $bridge --source . --report sync-report.md
+node $bridge --source . --report sync-report.json
 
 # Output a ready-to-use GitHub Actions workflow snippet (never modifies .github/)
-node scripts/sync-copilot.mjs --source /path/to/repo --emit-ci
+node $bridge --source . --emit-ci
 ```
+
+#### macOS / Linux — run from inside any target repository
+
+```bash
+BRIDGE="$HOME/.gemini/config/plugins/copilot-workspace-bridge/scripts/sync-copilot.mjs"
+
+# Preview planned changes and conversion report without writing any files
+node "$BRIDGE" --source . --dry-run
+
+# Convert .github/ into .agents/ (default --mode copy; never modifies .github/)
+node "$BRIDGE" --source .
+
+# Check for drift (exits 0 when in sync, 1 when out of sync)
+node "$BRIDGE" --source . --check
+```
+
+> Running directly from a local clone of `copilot-to-antigravity-bridge`? Use `node scripts/sync-copilot.mjs /path/to/target-repo`.
 
 ### Flags
 
@@ -124,7 +187,7 @@ node scripts/sync-copilot.mjs --source /path/to/repo --emit-ci
 
 ## CI Integration Example
 
-Keep `.agents/` automatically synchronized with `.github/` on pull requests by adding `.github/workflows/check-antigravity-sync.yml` (or printing it with `node scripts/sync-copilot.mjs --emit-ci`):
+Keep `.agents/` automatically synchronized with `.github/` on pull requests by adding `.github/workflows/check-antigravity-sync.yml` (or printing it with `--emit-ci`). The workflow checks out `ashvants/copilot-to-antigravity-bridge` into `.tmp-copilot-bridge`, so you do not need to copy `sync-copilot.mjs` into your target repository:
 
 ```yaml
 name: Check Antigravity Sync
@@ -143,13 +206,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Checkout Copilot Workspace Bridge
+        uses: actions/checkout@v4
+        with:
+          repository: ashvants/copilot-to-antigravity-bridge
+          ref: main
+          path: .tmp-copilot-bridge
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
       - name: Verify .agents/ is in sync with .github/
-        run: node scripts/sync-copilot.mjs --check
+        run: node .tmp-copilot-bridge/scripts/sync-copilot.mjs --source . --check
 ```
 
 ---

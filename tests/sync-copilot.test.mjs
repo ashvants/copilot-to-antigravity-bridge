@@ -518,7 +518,11 @@ describe('Surface E & F: Hooks conversion and untouched GitHub Actions workflows
         fs.existsSync(path.join(tmp, '.github/workflows/check-antigravity-sync.yml')),
         false
       );
-      assert.match(report.ciWorkflowSnippet, /node scripts\/sync-copilot\.mjs --check/);
+      assert.match(report.ciWorkflowSnippet, /repository:\s+ashvants\/copilot-to-antigravity-bridge/);
+      assert.match(
+        report.ciWorkflowSnippet,
+        /node \.tmp-copilot-bridge\/scripts\/sync-copilot\.mjs --source \. --check/
+      );
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
@@ -613,5 +617,60 @@ Implement carefully.
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
+  });
+
+  it('works when invoked from a separate target repository cwd with --source .', () => {
+    const tmp = makeTempDir();
+    try {
+      writeFiles(tmp, {
+        '.github/copilot-instructions.md': '# Target Repo Rules\n',
+        '.github/agents/reviewer.agent.md': `---
+name: Reviewer
+description: Reviews code.
+tools: [read, search]
+---
+
+Review changes carefully.
+`,
+      });
+
+      const dryRes = spawnSync(process.execPath, [CLI_PATH, '--source', '.', '--dry-run'], {
+        cwd: tmp,
+        encoding: 'utf8',
+      });
+      assert.equal(dryRes.status, 0, dryRes.stderr);
+      assert.match(dryRes.stdout, /Copilot Workspace Bridge Report \(DRY-RUN\)/);
+      assert.equal(fs.existsSync(path.join(tmp, '.agents')), false);
+
+      const syncRes = spawnSync(process.execPath, [CLI_PATH, '--source', '.'], {
+        cwd: tmp,
+        encoding: 'utf8',
+      });
+      assert.equal(syncRes.status, 0, syncRes.stderr);
+      assert.equal(fs.existsSync(path.join(tmp, '.agents/agents/reviewer.md')), true);
+
+      const checkRes = spawnSync(process.execPath, [CLI_PATH, '--source', '.', '--check'], {
+        cwd: tmp,
+        encoding: 'utf8',
+      });
+      assert.equal(checkRes.status, 0, checkRes.stdout + checkRes.stderr);
+
+      // Positional target-dir argument also works identically to --source
+      const posCheck = spawnSync(process.execPath, [CLI_PATH, tmp, '--check'], {
+        encoding: 'utf8',
+      });
+      assert.equal(posCheck.status, 0, posCheck.stdout + posCheck.stderr);
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it('declares zero-dependency CLI bin entries in package.json pointing to scripts/sync-copilot.mjs', () => {
+    const pkgPath = path.resolve(__dirname, '..', 'package.json');
+    const pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+    assert.equal(pkg.type, 'module');
+    assert.equal(pkg.dependencies, undefined);
+    assert.equal(pkg.bin['copilot-workspace-bridge'], './scripts/sync-copilot.mjs');
+    assert.equal(pkg.bin['copilot-to-antigravity'], './scripts/sync-copilot.mjs');
   });
 });

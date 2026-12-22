@@ -796,13 +796,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Checkout Copilot Workspace Bridge
+        uses: actions/checkout@v4
+        with:
+          repository: ashvants/copilot-to-antigravity-bridge
+          ref: main
+          path: .tmp-copilot-bridge
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "20"
 
       - name: Verify .agents/ is in sync with .github/
-        run: node scripts/sync-copilot.mjs --check
+        run: node .tmp-copilot-bridge/scripts/sync-copilot.mjs --source . --check
 `;
 }
 
@@ -1808,6 +1815,8 @@ export function parseArgs(argv) {
       opts.report = argv[++i];
     } else if (arg.startsWith('--report=')) {
       opts.report = arg.slice('--report='.length);
+    } else if (!arg.startsWith('-') && opts.source === '.') {
+      opts.source = arg;
     } else {
       throw new Error(`Unknown argument: ${arg}`);
     }
@@ -1816,10 +1825,18 @@ export function parseArgs(argv) {
   return opts;
 }
 
-const USAGE = `Usage: node scripts/sync-copilot.mjs [options]
+const USAGE = `Usage: copilot-workspace-bridge [target-dir] [options]
+   or: copilot-to-antigravity [target-dir] [options]
+   or: node <plugin-root>/scripts/sync-copilot.mjs [target-dir] [options]
 
 Convert VS Code / GitHub Copilot .github/ customizations into native Antigravity .agents/ files
-without modifying .github/.
+in one command without modifying .github/.
+
+One-command usage from inside any target repository:
+  Global CLI:           copilot-to-antigravity
+  Zero-install npx:     npx github:ashvants/copilot-to-antigravity-bridge
+  Windows (PowerShell): node "$env:USERPROFILE\\.gemini\\config\\plugins\\copilot-workspace-bridge\\scripts\\sync-copilot.mjs" --source .
+  macOS / Linux:        node ~/.gemini/config/plugins/copilot-workspace-bridge/scripts/sync-copilot.mjs --source .
 
 Options:
   --source <dir>          Workspace root containing .github/ (default: ".")
@@ -1860,8 +1877,17 @@ export function main(argv = process.argv.slice(2)) {
   }
 }
 
+function resolveRealPathSafe(p) {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return path.resolve(p);
+  }
+}
+
 const isDirectExecution =
-  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
+  Boolean(process.argv[1]) &&
+  resolveRealPathSafe(process.argv[1]) === resolveRealPathSafe(fileURLToPath(import.meta.url));
 
 if (isDirectExecution) {
   process.exitCode = main();
