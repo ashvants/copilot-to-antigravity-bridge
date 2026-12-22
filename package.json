@@ -20,6 +20,7 @@
   "files": [
     "plugin.json",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE",
     "assets/",
     "scripts/",
